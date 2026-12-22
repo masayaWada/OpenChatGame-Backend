@@ -39,10 +39,10 @@ router.get("/allocate", function (req, res, next) {
 
     // 順番更新
     for (let i = 0; i < memberCnt; i++) {
-      const jobUpdate = `update members set sequential = ${i + 1} where id = ${
-        jobListText[i]
-      }`;
-      await conn.query(jobUpdate);
+      await conn.query("update members set sequential = ? where id = ?", [
+        i + 1,
+        jobListText[i],
+      ]);
     }
     await conn.release();
     res.send(`{"state":"Success"}`);

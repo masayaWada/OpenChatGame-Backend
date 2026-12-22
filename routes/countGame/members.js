@@ -18,10 +18,10 @@ router.get("/get", function (req, res, next) {
 router.get("/add/:name", function (req, res, next) {
   res.header("Content-Type", "application/json; charset=utf-8");
   const name = req.params.name;
-  const sql = `INSERT INTO members (name) VALUES('${name}')`;
+  const sql = "INSERT INTO members (name) VALUES(?)";
   (async () => {
     const conn = await database.getConnection();
-    await conn.query(sql);
+    await conn.query(sql, [name]);
     await conn.release();
     res.send(`{"state":"Success"}`);
   })().catch(next);
@@ -31,10 +31,10 @@ router.get("/add/:name", function (req, res, next) {
 router.get("/delete/:id", function (req, res, next) {
   res.header("Content-Type", "application/json; charset=utf-8");
   const id = req.params.id;
-  const sql = `DELETE FROM members WHERE id=${id}`;
+  const sql = "DELETE FROM members WHERE id=?";
   (async () => {
     const conn = await database.getConnection();
-    await conn.query(sql);
+    await conn.query(sql, [id]);
     await conn.release();
     res.send(`{"state":"Success"}`);
   })().catch(next);

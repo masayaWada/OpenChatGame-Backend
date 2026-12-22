@@ -12,7 +12,8 @@ router.get("/get/:apiKey", function (req, res, next) {
 
     //APIキーが正しい場合、トーク内容を取得する
     const Rows = await conn.query(
-      `SELECT COUNT(*) as hit_key from secret_keys WHERE secret_key = '${apiKey}'`
+      "SELECT COUNT(*) as hit_key from secret_keys WHERE secret_key = ?",
+      [apiKey]
     );
     if (Rows[0].hit_key === 1) {
       const Rows = await conn.query(sql);
@@ -29,12 +30,12 @@ router.get("/get/:id/:password", function (req, res, next) {
   res.header("Content-Type", "application/json; charset=utf-8");
   const id = req.params.id;
   const password = req.params.password;
-  const sql = `SELECT v1.content,date_format(v1.insert_date, '%k:%i') as insert_date,v1.insert_user_id as user_id,v1.insert_user_name as user_name FROM talks_view v1 WHERE v1.job_type = (SELECT job_id FROM members_view WHERE id = ${id} AND password = ${password})`;
+  const sql = `SELECT v1.content,date_format(v1.insert_date, '%k:%i') as insert_date,v1.insert_user_id as user_id,v1.insert_user_name as user_name FROM talks_view v1 WHERE v1.job_type = (SELECT job_id FROM members_view WHERE id = ? AND password = ?)`;
   (async () => {
     const conn = await database.getConnection();
 
     //ID,PASSWORDが正しい場合、投稿内容を取得する。
-    const Rows = await conn.query(sql);
+    const Rows = await conn.query(sql, [id, password]);
     res.send(Rows);
     await conn.release();
   })().catch(next);
@@ -46,16 +47,17 @@ router.get("/insert/:content/:id/:password", function (req, res, next) {
   const content = decodeURI(req.params.content);
   const id = req.params.id;
   const password = req.params.password;
-  const sql = `INSERT INTO talks (job_type, content, insert_date, insert_user_id) SELECT job_id, '${content}', SYSDATE(), id FROM members_view WHERE id = ${id} and password = ${password}`;
+  const sql = `INSERT INTO talks (job_type, content, insert_date, insert_user_id) SELECT job_id, ?, SYSDATE(), id FROM members_view WHERE id = ? and password = ?`;
   (async () => {
     const conn = await database.getConnection();
 
     //ID,PASSWORDが正しい場合、投稿内容を追加する。
     const Rows = await conn.query(
-      `SELECT COUNT(*) as hit_key from  members_view WHERE id = ${id} and password = '${password}'`
+      "SELECT COUNT(*) as hit_key from  members_view WHERE id = ? and password = ?",
+      [id, password]
     );
     if (Rows[0].hit_key === 1) {
-      await conn.query(sql);
+      await conn.query(sql, [content, id, password]);
       res.send(`{"state":"Success"}`);
     } else {
       res.send(`{"state":"Failure"}`);
@@ -74,7 +76,8 @@ router.get("/reset/:apiKey", function (req, res, next) {
 
     //APIキーが正しい場合、メンバーを追加する。
     const Rows = await conn.query(
-      `SELECT COUNT(*) as hit_key from secret_keys WHERE secret_key = '${apiKey}'`
+      "SELECT COUNT(*) as hit_key from secret_keys WHERE secret_key = ?",
+      [apiKey]
     );
     if (Rows[0].hit_key === 1) {
       await conn.query(sql);

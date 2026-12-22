@@ -42,7 +42,8 @@ router.get("/get/:myJobId/:id/:pass", function (req, res, next) {
     );
     //ID,PASSWORDが正しい場合、役職を変更する。
     const Rows = await conn.query(
-      `SELECT COUNT(*) as hit_rec from members_view WHERE id=${id} and password=${pass} and job_name='${info.job}'`
+      "SELECT COUNT(*) as hit_rec from members_view WHERE id=? and password=? and job_name=?",
+      [id, pass, info.job]
     );
     if (Rows[0].hit_rec === 1) {
       if ([1, 4, 5, 6, 8, 9].includes(myJobId)) {
@@ -50,7 +51,9 @@ router.get("/get/:myJobId/:id/:pass", function (req, res, next) {
         var selectedUserRow;
         if ([1, 4, 5, 8, 9].includes(myJobId)) {
           selectedUserRow = await conn.query(
-            `SELECT ${info.columun} as selected_name FROM phase_view WHERE day=${latestInfoRows[0].day}`
+            // 列名は上の infoArray（固定の対応表）から選ぶので、利用者の入力は入らない
+            `SELECT ${info.columun} as selected_name FROM phase_view WHERE day=?`,
+            [latestInfoRows[0].day]
           );
         }
         if ([1, 5, 8, 9].includes(myJobId)) {
@@ -58,7 +61,9 @@ router.get("/get/:myJobId/:id/:pass", function (req, res, next) {
         } else {
           //占い、霊媒の結果取得
           var resultList = await conn.query(
-            `SELECT * FROM ${result.table} WHERE day < ${latestInfoRows[0].day}`
+            // 表名は上の resultArray（固定の対応表）から選ぶ
+            `SELECT * FROM ${result.table} WHERE day < ?`,
+            [latestInfoRows[0].day]
           );
           if (myJobId === 4) {
             res.send({
@@ -88,7 +93,8 @@ router.get("/get/latest/:apiKey", function (req, res, next) {
     const conn = await database.getConnection();
     //APIキーが正しい場合、日付を追加する。
     const Rows = await conn.query(
-      `SELECT COUNT(*) as hit_key from secret_keys WHERE secret_key = '${apiKey}'`
+      "SELECT COUNT(*) as hit_key from secret_keys WHERE secret_key = ?",
+      [apiKey]
     );
     if (Rows[0].hit_key === 1) {
       const Rows = await conn.query(sql);
@@ -109,7 +115,8 @@ router.get("/next/:apiKey", function (req, res, next) {
 
     //APIキーが正しい場合、日付を追加する。
     const Rows = await conn.query(
-      `SELECT COUNT(*) as hit_key from secret_keys WHERE secret_key = '${apiKey}'`
+      "SELECT COUNT(*) as hit_key from secret_keys WHERE secret_key = ?",
+      [apiKey]
     );
     if (Rows[0].hit_key === 1) {
       //最大の日付を取得
@@ -119,11 +126,13 @@ router.get("/next/:apiKey", function (req, res, next) {
       //日付を変更もしくは時間を進める(昼⇒夜)
       if (latestInfoRows[0].status === "昼") {
         await conn.query(
-          `UPDATE phase SET status_id=1 WHERE day=${latestInfoRows[0].day}`
+          "UPDATE phase SET status_id=1 WHERE day=?",
+          [latestInfoRows[0].day]
         );
       } else {
         await conn.query(
-          `INSERT INTO phase (day) VALUES (${latestInfoRows[0].day + 1})`
+          "INSERT INTO phase (day) VALUES (?)",
+          [latestInfoRows[0].day + 1]
         );
       }
       res.send(`{"state":"Success"}`);
@@ -142,7 +151,8 @@ router.get("/reset/:apiKey", function (req, res, next) {
     const conn = await database.getConnection();
     //APIキーが正しい場合、メンバーを追加する。
     const Rows = await conn.query(
-      `SELECT COUNT(*) as hit_key from secret_keys WHERE secret_key = '${apiKey}'`
+      "SELECT COUNT(*) as hit_key from secret_keys WHERE secret_key = ?",
+      [apiKey]
     );
     if (Rows[0].hit_key === 1) {
       await conn.query(`DELETE FROM phase`);
@@ -169,11 +179,13 @@ router.get("/update/kill/:tarId/:id/:pass", function (req, res, next) {
     );
     //ID,PASSWORDが正しい場合、役職を変更する。
     const Rows = await conn.query(
-      `SELECT COUNT(*) as hit_rec from members_view WHERE id=${id} and password=${pass} and job_name='人狼'`
+      "SELECT COUNT(*) as hit_rec from members_view WHERE id=? and password=? and job_name=?",
+      [id, pass, "人狼"]
     );
     if (Rows[0].hit_rec === 1) {
       await conn.query(
-        `UPDATE phase SET kill_id=${tarId} WHERE day=${latestInfoRows[0].day}`
+        "UPDATE phase SET kill_id=? WHERE day=?",
+        [tarId, latestInfoRows[0].day]
       );
       res.send(`{"state":"Success"}`);
     } else {
@@ -197,11 +209,13 @@ router.get("/update/fortune/:tarId/:id/:pass", function (req, res, next) {
     );
     //ID,PASSWORDが正しい場合、役職を変更する。
     const Rows = await conn.query(
-      `SELECT COUNT(*) as hit_rec from members_view WHERE id=${id} and password=${pass} and job_name='占い師'`
+      "SELECT COUNT(*) as hit_rec from members_view WHERE id=? and password=? and job_name=?",
+      [id, pass, "占い師"]
     );
     if (Rows[0].hit_rec === 1) {
       await conn.query(
-        `UPDATE phase SET fortune_id=${tarId} WHERE day=${latestInfoRows[0].day}`
+        "UPDATE phase SET fortune_id=? WHERE day=?",
+        [tarId, latestInfoRows[0].day]
       );
       res.send(`{"state":"Success"}`);
     } else {
@@ -225,11 +239,13 @@ router.get("/update/protect/:tarId/:id/:pass", function (req, res, next) {
     );
     //ID,PASSWORDが正しい場合、役職を変更する。
     const Rows = await conn.query(
-      `SELECT COUNT(*) as hit_rec from members_view WHERE id=${id} and password=${pass} and job_name='騎士'`
+      "SELECT COUNT(*) as hit_rec from members_view WHERE id=? and password=? and job_name=?",
+      [id, pass, "騎士"]
     );
     if (Rows[0].hit_rec === 1) {
       await conn.query(
-        `UPDATE phase SET protect_id=${tarId} WHERE day=${latestInfoRows[0].day}`
+        "UPDATE phase SET protect_id=? WHERE day=?",
+        [tarId, latestInfoRows[0].day]
       );
       res.send(`{"state":"Success"}`);
     } else {
@@ -253,11 +269,13 @@ router.get("/update/shot/:tarId/:id/:pass", function (req, res, next) {
     );
     //ID,PASSWORDが正しい場合、役職を変更する。
     const Rows = await conn.query(
-      `SELECT COUNT(*) as hit_rec from members_view WHERE id=${id} and password=${pass} and job_name='ハンター'`
+      "SELECT COUNT(*) as hit_rec from members_view WHERE id=? and password=? and job_name=?",
+      [id, pass, "ハンター"]
     );
     if (Rows[0].hit_rec === 1) {
       await conn.query(
-        `UPDATE phase SET fellow_id=${tarId} WHERE day=${latestInfoRows[0].day}`
+        "UPDATE phase SET fellow_id=? WHERE day=?",
+        [tarId, latestInfoRows[0].day]
       );
       res.send(`{"state":"Success"}`);
     } else {
@@ -281,11 +299,13 @@ router.get("/update/dark_protect/:tarId/:id/:pass", function (req, res, next) {
     );
     //ID,PASSWORDが正しい場合、役職を変更する。
     const Rows = await conn.query(
-      `SELECT COUNT(*) as hit_rec from members_view WHERE id=${id} and password=${pass} and job_name='黒騎士'`
+      "SELECT COUNT(*) as hit_rec from members_view WHERE id=? and password=? and job_name=?",
+      [id, pass, "黒騎士"]
     );
     if (Rows[0].hit_rec === 1) {
       await conn.query(
-        `UPDATE phase SET dark_protect_id=${tarId} WHERE day=${latestInfoRows[0].day}`
+        "UPDATE phase SET dark_protect_id=? WHERE day=?",
+        [tarId, latestInfoRows[0].day]
       );
       res.send(`{"state":"Success"}`);
     } else {
@@ -308,23 +328,27 @@ router.get("/update/execution/:tarId/:apiKey", function (req, res, next) {
     );
     //APIキーが正しい場合、トーク内容を取得する
     const Rows = await conn.query(
-      `SELECT COUNT(*) as hit_key from secret_keys WHERE secret_key = '${apiKey}'`
+      "SELECT COUNT(*) as hit_key from secret_keys WHERE secret_key = ?",
+      [apiKey]
     );
     //処刑されるプレイヤー名を取得
     const tarNameRow = await conn.query(
-      `SELECT name FROM members_view WHERE id = ${tarId}`
+      "SELECT name FROM members_view WHERE id = ?",
+      [tarId]
     );
     if (Rows[0].hit_key === 1) {
       //処刑対象を更新
       await conn.query(
-        `UPDATE phase SET execution_id=${tarId} WHERE day=${latestInfoRows[0].day}`
+        "UPDATE phase SET execution_id=? WHERE day=?",
+        [tarId, latestInfoRows[0].day]
       );
       //プレイヤーを死亡に変更
-      await conn.query(`UPDATE members SET died=1 WHERE id=${tarId}`);
+      await conn.query("UPDATE members SET died=1 WHERE id=?", [tarId]);
       //連絡に死亡を通知する
       const content = `${tarNameRow[0].name}さんは処刑されました。`;
       await conn.query(
-        `INSERT INTO infomations (day, type_id, content, insert_date)VALUES(${latestInfoRows[0].day}, 2, '${content}', current_timestamp())`
+        "INSERT INTO infomations (day, type_id, content, insert_date)VALUES(?, 2, ?, current_timestamp())",
+        [latestInfoRows[0].day, content]
       );
       res.send(`{"state":"Success"}`);
     } else {
@@ -347,11 +371,13 @@ router.get("/update/fellow/:tarId/:apiKey", function (req, res, next) {
     );
     //APIキーが正しい場合、トーク内容を取得する
     const Rows = await conn.query(
-      `SELECT COUNT(*) as hit_key from secret_keys WHERE secret_key = '${apiKey}'`
+      "SELECT COUNT(*) as hit_key from secret_keys WHERE secret_key = ?",
+      [apiKey]
     );
     if (Rows[0].hit_key === 1) {
       await conn.query(
-        `UPDATE phase SET fellow_id=${tarId} WHERE day=${latestInfoRows[0].day}`
+        "UPDATE phase SET fellow_id=? WHERE day=?",
+        [tarId, latestInfoRows[0].day]
       );
       res.send(`{"state":"Success"}`);
     } else {

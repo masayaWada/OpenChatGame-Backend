@@ -34,7 +34,8 @@ router.get("/allocate/:apiKey", function (req, res, next) {
 
     //APIキーが正しい場合、役職を割り当てる。
     const Rows = await conn.query(
-      `SELECT COUNT(*) as hit_key from secret_keys WHERE secret_key = '${apiKey}'`
+      "SELECT COUNT(*) as hit_key from secret_keys WHERE secret_key = ?",
+      [apiKey]
     );
     if (Rows[0].hit_key === 1) {
       // 職業リセット
@@ -53,8 +54,10 @@ router.get("/allocate/:apiKey", function (req, res, next) {
       if (memberCnt === jobListText.length) {
         // 職業割り当て
         for (let i = 0; i < memberCnt; i++) {
-          const jobUpdate = `update members set job_id = ${jobListText[i]} where id = ${memberRows[i].id}`;
-          await conn.query(jobUpdate);
+          await conn.query("update members set job_id = ? where id = ?", [
+            jobListText[i],
+            memberRows[i].id,
+          ]);
         }
         await conn.release();
         res.send(`{"state":"Success"}`);
@@ -79,7 +82,8 @@ router.get("/update/dead/:id/:type/:apiKey", function (req, res, next) {
 
     //APIキーが正しい場合、役職を割り当てる。
     const Rows = await conn.query(
-      `SELECT COUNT(*) as hit_key from secret_keys WHERE secret_key = '${apiKey}'`
+      "SELECT COUNT(*) as hit_key from secret_keys WHERE secret_key = ?",
+      [apiKey]
     );
     if (Rows[0].hit_key === 1) {
       //最大の日付を取得
@@ -97,7 +101,8 @@ router.get("/update/dead/:id/:type/:apiKey", function (req, res, next) {
 
       // プレイヤー情報を取得
       const infoRows = await conn.query(
-        `SELECT name from members_view WHERE id = ${id}`
+        "SELECT name from members_view WHERE id = ?",
+        [id]
       );
       var message;
       if (type === 1) {
@@ -116,15 +121,17 @@ router.get("/update/dead/:id/:type/:apiKey", function (req, res, next) {
 
       if ([1, 2, 3, 4, 5].includes(type)) {
         // 死亡済みに変更
-        await conn.query(`update members set died = 1 WHERE id =${id}`);
+        await conn.query("update members set died = 1 WHERE id =?", [id]);
         // プレイヤーの死亡を通知する
         await conn.query(
-          `INSERT INTO infomations (day, type_id, content, insert_date)VALUES(${latestInfoRows[0].day}, 2, '${message}', current_timestamp())`
+          "INSERT INTO infomations (day, type_id, content, insert_date)VALUES(?, 2, ?, current_timestamp())",
+          [latestInfoRows[0].day, message]
         );
       } else {
         // 犠牲者無しを通知する
         await conn.query(
-          `INSERT INTO infomations (day, type_id, content, insert_date)VALUES(${latestInfoRows[0].day}, 1, '${message}', current_timestamp())`
+          "INSERT INTO infomations (day, type_id, content, insert_date)VALUES(?, 1, ?, current_timestamp())",
+          [latestInfoRows[0].day, message]
         );
       }
 

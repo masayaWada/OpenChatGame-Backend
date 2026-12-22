@@ -22,7 +22,8 @@ router.get("/reset/:apiKey", function (req, res, next) {
     const conn = await database.getConnection();
     //APIキーが正しい場合、メンバーを追加する。
     const Rows = await conn.query(
-      `SELECT COUNT(*) as hit_key from secret_keys WHERE secret_key = '${apiKey}'`
+      "SELECT COUNT(*) as hit_key from secret_keys WHERE secret_key = ?",
+      [apiKey]
     );
     if (Rows[0].hit_key === 1) {
       await conn.query(`DELETE FROM infomations`);
